@@ -26,6 +26,10 @@ async function call(url, options){
   if(!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Check your input");
   return data;
 }
+if(location.protocol === "file:"){
+  $("out").textContent = "The app isn't running. Extract the ZIP, double-click run.bat, and use the page it opens.";
+  $("up").disabled = $("ask").disabled = true;
+}
 $("up").onclick = async () => {
   if(!$("file").files[0]) return;
   const form = new FormData(); form.append("file", $("file").files[0]);
