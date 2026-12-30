@@ -56,16 +56,16 @@ def upload(file: UploadFile):
 @app.post("/ask")
 def ask(body: Question):
     if not documents:
-        raise HTTPException(400, "Upload a document first")
+        raise HTTPException(400, "Please upload a document first, then ask me about it.")
     hits = BM25([c for chunks in documents.values() for c in chunks]).search(body.question)
     if not hits:
-        return {"answer": "Nothing relevant found in your documents.", "sources": []}
+        return {"answer": "I couldn't find anything about that in your documents. Try asking it another way.", "sources": []}
     sources = [{"file": c.source, "page": c.page, "text": c.text} for c, _ in hits]
     try:
         answer = generate_answer(body.question, [c.text for c, _ in hits])
     except (httpx.HTTPError, KeyError, IndexError, ValueError):
-        answer = "The AI service failed. The matching passages are shown below."
+        answer = "Sorry, I couldn't reach the AI just now. Here's what I found in your documents."
     return {
-        "answer": answer or "No API key set. Here are the most relevant passages.",
+        "answer": answer or "I can't write a full answer without an API key, but these parts of your documents look most helpful.",
         "sources": sources,
     }

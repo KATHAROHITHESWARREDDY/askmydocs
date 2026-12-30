@@ -14,7 +14,7 @@ p{white-space:pre-wrap;line-height:1.5} small{color:#94a3b8}
 </head>
 <body>
 <h1>AskMyDocs</h1>
-<p>Upload notes or a PDF, then ask questions. Answers point to the page.</p>
+<p>Hi! Share your notes or a PDF, then ask me anything about them. I'll show you which page I found it on.</p>
 <section><input type="file" id="file" accept=".pdf,.txt,.md"> <button id="up">Upload</button> <small id="status"></small></section>
 <section><input type="text" id="q" placeholder="Ask a question"><button id="ask">Ask</button></section>
 <div id="out"></div>
@@ -33,7 +33,7 @@ $("up").onclick = async () => {
   catch(e){$("status").textContent = e.message}
 };
 $("ask").onclick = async () => {
-  $("out").textContent = "Searching...";
+  $("out").textContent = "Let me look through your notes...";
   try{
     const d = await call("/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:$("q").value})});
     $("out").textContent = "";
