@@ -1,3 +1,4 @@
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -33,3 +34,15 @@ def test_upload_then_ask():
 def test_errors():
     assert client.post("/ask", json={"question": "anything"}).status_code == 400
     assert client.post("/upload", files={"file": ("x.exe", b"hi")}).status_code == 400
+
+
+def test_ai_failure_shows_the_reason(monkeypatch):
+    def fail(*args):
+        request = httpx.Request("POST", "https://example.test")
+        response = httpx.Response(400, json=[{"error": {"message": "API key not valid"}}], request=request)
+        raise httpx.HTTPStatusError("bad", request=request, response=response)
+
+    monkeypatch.setattr("app.main.generate_answer", fail)
+    client.post("/upload", files={"file": ("n.txt", b"Lambda runs code.")})
+    body = client.post("/ask", json={"question": "What is Lambda?"}).json()
+    assert "400: API key not valid" in body["answer"]

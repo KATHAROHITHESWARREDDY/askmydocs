@@ -29,6 +29,19 @@ def read_pages(name: str, data: bytes) -> list[str]:
     raise HTTPException(400, "Upload a .pdf, .txt or .md file")
 
 
+def explain(error: Exception) -> str:
+    """Short, safe description of why the AI call failed (never includes the key)."""
+    if not isinstance(error, httpx.HTTPStatusError):
+        return type(error).__name__
+    try:
+        body = error.response.json()
+        body = body[0] if isinstance(body, list) else body
+        detail = str(body["error"]["message"])[:200]
+    except (ValueError, KeyError, IndexError, TypeError):
+        detail = "no details given"
+    return f"{error.response.status_code}: {detail}"
+
+
 @app.get("/")
 def home():
     return FileResponse(Path(__file__).parent / "static" / "index.html")
@@ -63,8 +76,9 @@ def ask(body: Question):
     sources = [{"file": c.source, "page": c.page, "text": c.text} for c, _ in hits]
     try:
         answer = generate_answer(body.question, [c.text for c, _ in hits])
-    except (httpx.HTTPError, KeyError, IndexError, ValueError):
+    except (httpx.HTTPError, KeyError, IndexError, ValueError) as error:
         answer = "Sorry, I couldn't reach the AI just now. Here's what I found in your documents."
+        answer += f" (Reason: {explain(error)})"
     return {
         "answer": answer or "I can't write a full answer without an API key, but these parts of your documents look most helpful.",
         "sources": sources,
